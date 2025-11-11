@@ -1,0 +1,13 @@
+# MLproject
+
+name: mlflow-churn-pipeline-example
+conda_env: requirements.txt
+
+entry_points:
+  main:
+    # <--- NEW: Define parameters for this entry point
+    parameters:
+      C: {type: float, default: 1.0}
+      
+    # <--- UPDATED: Pass the parameter to the command
+    command: "python src/train.py --C {C}"
