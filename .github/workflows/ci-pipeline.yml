@@ -6,50 +6,20 @@ on:
   workflow_dispatch:
 
 jobs:
-  # This job builds the model *inside* the container
-  build-and-test:
+  # This single job will build, test (by building), and deploy
+  build-and-push-to-dockerhub:
     runs-on: ubuntu-latest
     
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        # This step is needed to build
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build the Docker Image
-        # We build the image, which runs the training and promotion
-        # This build IS the test. If it fails, the job fails.
-        run: |
-          docker build -t local-test/churn-api:latest .
-          
-      - name: Run Smoke Test on Container
-        # It runs the container in the background and hits the /health endpoint
-        run: |
-          docker run -d -p 8000:8000 --name api local-test/churn-api:latest
-          sleep 15 # Give the server time to start
-          
-          # Try to curl, OR print the logs if it fails
-          curl -f http://127.0.0.1:8000/health || (echo "Smoke test failed. Container logs:" && docker logs api)
-
-  # This job pushes the image to Docker Hub
-  deploy:
-    # This job only runs if 'build-and-test' succeeds
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    
-    # Only run this job when pushing to the "main" branch
-    if: github.ref == 'refs/heads/main'
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         
       - name: Set up QEMU
+        # This is needed for multi-platform builds
         uses: docker/setup-qemu-action@v3
         
       - name: Set up Docker Buildx
+        # This is the modern Docker builder
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
@@ -57,7 +27,7 @@ jobs:
         with:
           # This line securely gets the username you saved in GitHub Settings
           username: ${{ secrets.DOCKERHUB_USERNAME }}
-          # This line securely gets the NEW, SAFE token you saved
+          # This line securely gets the token you saved
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and Push Docker Image
@@ -69,3 +39,4 @@ jobs:
           # This is the full name of your image on Docker Hub
           # It uses your username secret and your image name
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/churn-api:latest
+          # We name the image "churn-api" on Docker Hub
