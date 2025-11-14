@@ -1,4 +1,7 @@
+# requirements.txt
 pandas
 scikit-learn
 mlflow
 python-dotenv
+fastapi  # <--- NEW
+uvicorn  # <--- NEW
